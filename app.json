@@ -38,12 +38,27 @@
           "imageWidth": 76
         }
       ],
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
 
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "ca2cad1c-c335-4d34-b27c-6447dccf58e1"
+      }
+    },
+
+    "owner": "rshadowmonarchs-team"
   }
 }
