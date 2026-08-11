@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet } from 'react-native';
 
 import { LoadingScreen } from '@/components/loading-screen';
+import { SkinProvider } from '@/hooks/use-skin';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -40,7 +41,7 @@ export default function RootLayout() {
   }, [overlayOpacity]);
 
   return (
-    <>
+    <SkinProvider>
       {!overlayGone && (
         <Animated.View
           pointerEvents="none"
@@ -51,7 +52,8 @@ export default function RootLayout() {
       )}
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="shop" />
       </Stack>
-    </>
+    </SkinProvider>
   );
 }
