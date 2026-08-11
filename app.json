@@ -2,7 +2,7 @@
   "expo": {
     "name": "FAN",
     "slug": "shadowfan",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/fan-icon1.png",
     "scheme": "shadowfan",
@@ -32,9 +32,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#0A0C22",
+          "image": "./assets/images/loading.png",
+          "imageWidth": 160
         }
       ],
       [
