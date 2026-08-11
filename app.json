@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "ShadowFan",
+    "name": "FAN",
     "slug": "shadowfan",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/fan-icon1.png",
     "scheme": "shadowfan",
     "userInterfaceStyle": "automatic",
 
@@ -15,10 +15,9 @@
     "android": {
       "package": "com.shadowstudiolabs.shadowfan",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#181820",
+        "foregroundImage": "./assets/images/fan-icon-adaptive.png",
+        "monochromeImage": "./assets/images/fan-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
