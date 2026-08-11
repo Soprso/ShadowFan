@@ -10,6 +10,7 @@ import { fanPalettes } from '@/constants/fan-colors';
 import { fanThemes } from '@/constants/fan-theme';
 import { useFanAudio } from '@/hooks/use-fan-audio';
 import { useFanPhysics } from '@/hooks/use-fan-physics';
+import { playSwitchSound } from '@/hooks/switch-sound';
 import { useFanPreferences } from '@/hooks/use-fan-preferences';
 
 export default function HomeScreen() {
@@ -63,7 +64,10 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={isOn ? 'Turn fan off' : 'Turn fan on'}
               accessibilityHint="Starts or stops the virtual fan"
-              onPress={() => setIsOn((current) => !current)}
+              onPress={() => {
+                playSwitchSound();
+                setIsOn((current) => !current);
+              }}
               style={({ pressed }) => [styles.powerButton, { backgroundColor: isOn ? theme.powerOn : theme.powerOff }, pressed && styles.pressed]}>
               <View style={[styles.powerIcon, { borderColor: isOn ? theme.iconOn : theme.iconOff }]}>
                 <View style={[styles.powerLine, { backgroundColor: isOn ? theme.iconOn : theme.iconOff }]} />

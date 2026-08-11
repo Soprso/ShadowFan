@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { FanTheme } from '@/constants/fan-theme';
+import { playSwitchSound } from '@/hooks/switch-sound';
 
 type SpeedSelectorProps = {
   activeSpeed: number;
@@ -21,7 +22,10 @@ export function SpeedSelector({ activeSpeed, disabled, theme, onChange }: SpeedS
               accessibilityLabel={`Set speed ${speed}`}
               accessibilityState={{ selected, disabled }}
               disabled={disabled}
-              onPress={() => onChange(speed)}
+              onPress={() => {
+                playSwitchSound();
+                onChange(speed);
+              }}
               style={({ pressed }) => [styles.button, { backgroundColor: theme.control }, selected && { backgroundColor: theme.controlActive }, pressed && !disabled && styles.pressed]}>
               <Text style={[styles.buttonText, { color: theme.controlText }, selected && styles.buttonTextSelected]}>{speed}</Text>
             </Pressable>

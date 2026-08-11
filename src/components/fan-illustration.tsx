@@ -40,14 +40,14 @@ export function FanIllustration({ isOn, speed, effectiveVelocity, palette, theme
       <View style={[styles.aura, { backgroundColor: theme.aura }]} />
       <BreezeEffect phase={breezePhase} velocity={effectiveVelocity} color={palette.air} />
       <View style={[styles.shadow, { backgroundColor: theme.shadow }]} />
-      <View style={[styles.fanShell, { backgroundColor: theme.fanShell, borderColor: palette.rim }]}>
-        <View style={[styles.innerRing, { backgroundColor: theme.fanInner, borderColor: theme.fanInnerBorder }]}>
+      <View style={[styles.fanShell, { backgroundColor: palette.rim, borderColor: palette.rim }]}>
+        <View style={[styles.innerRing, { backgroundColor: palette.air, borderColor: palette.rim }]}>
           <Animated.View style={[styles.rotor, rotorStyle]}>
             <Blade rotation="0deg" color={palette.blade} />
             <Blade rotation="120deg" color={palette.blade} />
             <Blade rotation="240deg" color={palette.blade} />
           </Animated.View>
-          <View style={[styles.hubOuter, { backgroundColor: palette.hub }]}><View style={[styles.hubInner, { backgroundColor: theme.fanShell }]} /></View>
+          <View style={[styles.hubOuter, { backgroundColor: palette.hub }]}><View style={[styles.hubInner, { backgroundColor: palette.air }]} /></View>
         </View>
       </View>
       <View style={[styles.stem, { backgroundColor: palette.stem }]} />
