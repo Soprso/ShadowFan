@@ -1,15 +1,18 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet } from 'react-native';
 
 import { LoadingScreen } from '@/components/loading-screen';
+import { SkinUnlocksProvider } from '@/hooks/use-skin-unlocks';
 import { SkinProvider } from '@/hooks/use-skin';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const overlayOpacity = useRef(new Animated.Value(1)).current;
+  // Animated.Value is stable for the component's lifetime; useState (lazy init)
+  // avoids accessing a ref during render.
+  const [overlayOpacity] = useState(() => new Animated.Value(1));
   const [overlayGone, setOverlayGone] = useState(false);
 
   useEffect(() => {
@@ -41,19 +44,21 @@ export default function RootLayout() {
   }, [overlayOpacity]);
 
   return (
-    <SkinProvider>
-      {!overlayGone && (
-        <Animated.View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { opacity: overlayOpacity, zIndex: 1000 }]}
-        >
-          <LoadingScreen />
-        </Animated.View>
-      )}
-      <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="shop" />
-      </Stack>
-    </SkinProvider>
+    <SkinUnlocksProvider>
+      <SkinProvider>
+        {!overlayGone && (
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { opacity: overlayOpacity, zIndex: 1000 }]}
+          >
+            <LoadingScreen />
+          </Animated.View>
+        )}
+        <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="shop" />
+        </Stack>
+      </SkinProvider>
+    </SkinUnlocksProvider>
   );
 }

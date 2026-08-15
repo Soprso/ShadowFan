@@ -5,7 +5,6 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { FAN_SPEEDS } from '@/hooks/use-fan-physics';
 
-const FAN_MASTER_RECORDING = require('@/assets/audio/fanlevel5.mp3');
 const PLAYBACK_RATES = [0.55, 0.55, 0.7, 0.82, 0.92, 1] as const;
 const VOLUMES = [0, 0.2, 0.31, 0.43, 0.56, 0.7] as const;
 
@@ -21,26 +20,46 @@ function interpolate(speed: number, values: readonly number[]) {
   return values[values.length - 1];
 }
 
-/** Drives one local looping player from the same physical velocity used by the visual fan. */
-export function useFanAudio(effectiveVelocity: SharedValue<number>, isOn: boolean) {
-  const player = useAudioPlayer(FAN_MASTER_RECORDING);
+/**
+ * Drives one local looping player from the same physical velocity used by the
+ * visual fan. `audioSource` is the active skin's operating sound (e.g.
+ * fanlevel5.mp3 or furnace.mp3); switching skins swaps the source — the hook
+ * keeps exactly one player alive at a time.
+ */
+export function useFanAudio(effectiveVelocity: SharedValue<number>, isOn: boolean, audioSource: number) {
+  const player = useAudioPlayer(audioSource);
+  const playerRef = useRef(player);
   const isOnRef = useRef(isOn);
   const lastSentVelocity = useSharedValue(-1);
 
   useEffect(() => {
+    playerRef.current = player;
+  }, [player]);
+
+  // Apply player configuration whenever the source or on-state changes. The
+  // mutations go through `playerRef.current` (rather than the hook-returned
+  // `player` directly) because the expo-audio player is a mutable handle whose
+  // properties are the intended API — a ref keeps the mutations explicit.
+  useEffect(() => {
     isOnRef.current = isOn;
+    const activePlayer = playerRef.current;
+    activePlayer.loop = true;
+    activePlayer.shouldCorrectPitch = false;
     if (isOn) {
-      player.loop = true;
-      player.play();
+      const velocity = effectiveVelocity.value;
+      activePlayer.volume = interpolate(velocity, VOLUMES);
+      activePlayer.setPlaybackRate(interpolate(velocity, PLAYBACK_RATES));
+      activePlayer.play();
     }
-  }, [isOn, player]);
+  }, [isOn, player, effectiveVelocity]);
 
   const applyEffectiveVelocity = useCallback((velocity: number) => {
-    player.setPlaybackRate(interpolate(velocity, PLAYBACK_RATES));
-    player.volume = interpolate(velocity, VOLUMES);
+    const activePlayer = playerRef.current;
+    activePlayer.setPlaybackRate(interpolate(velocity, PLAYBACK_RATES));
+    activePlayer.volume = interpolate(velocity, VOLUMES);
 
-    if (!isOnRef.current && velocity < 2) player.pause();
-  }, [player]);
+    if (!isOnRef.current && velocity < 2) activePlayer.pause();
+  }, []);
 
   useAnimatedReaction(
     () => effectiveVelocity.value,
@@ -55,12 +74,14 @@ export function useFanAudio(effectiveVelocity: SharedValue<number>, isOn: boolea
     },
   );
 
+  // Best-effort cleanup; useAudioPlayer releases the native player itself.
   useEffect(() => {
-    player.loop = true;
-    player.shouldCorrectPitch = false;
-    player.volume = 0;
-    player.setPlaybackRate(PLAYBACK_RATES[0]);
-
-    return () => player.pause();
-  }, [player]);
+    return () => {
+      try {
+        playerRef.current.pause();
+      } catch {
+        // Player may already be released.
+      }
+    };
+  }, []);
 }
