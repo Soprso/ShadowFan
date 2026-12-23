@@ -24,11 +24,15 @@ android {
     }
     buildFeatures { compose = true }
     buildTypes {
+        val testAdsApp = "ca-app-pub-3940256099942544~3347511713"
+        val testRewardUnit = "ca-app-pub-3940256099942544/5224354917"
         debug {
+            isMinifyEnabled = false
+            isShrinkResources = false
             manifestPlaceholders["scheme"] = "shadowfan-debug"
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["adsApp"] = "ca-app-pub-3940256099942544~3347511713"
-            resValue("string", "reward_unit", "ca-app-pub-3940256099942544/5224354917")
+            manifestPlaceholders["adsApp"] = testAdsApp
+            resValue("string", "reward_unit", testRewardUnit)
         }
         release {
             manifestPlaceholders["scheme"] = "shadowfan"
@@ -36,7 +40,16 @@ android {
             resValue("string", "reward_unit", "ca-app-pub-3016810609761058/8024597694")
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        create("optimized") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".optimized"
+            manifestPlaceholders["scheme"] = "shadowfan-optimized"
+            manifestPlaceholders["adsApp"] = testAdsApp
+            resValue("string", "reward_unit", testRewardUnit)
         }
     }
 }
@@ -44,6 +57,7 @@ android {
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.10.01"))
     implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")

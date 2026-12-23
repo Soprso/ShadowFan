@@ -9,19 +9,6 @@ class Particle(val angle: Float, val offset: Float, val size: Float, val index: 
     val y = sin(Math.toRadians(angle.toDouble())).toFloat()
 }
 
-val air = arrayOf(
-    Particle(-156f, 0.0f, 29f, 4),
-    Particle(-128f, 0.18f, 43f, 5),
-    Particle(-108f, 0.44f, 31f, 4),
-    Particle(-72f, 0.12f, 39f, 4),
-    Particle(-48f, 0.56f, 47f, 5),
-    Particle(-23f, 0.29f, 28f, 4),
-    Particle(24f, 0.7f, 42f, 5),
-    Particle(52f, 0.37f, 32f, 4),
-    Particle(112f, 0.63f, 38f, 4),
-    Particle(148f, 0.82f, 27f, 4),
-)
-
 val embers = arrayOf(
     Particle(-168f, 0.0f, 5f, 0),
     Particle(-138f, 0.16f, 4f, 2),

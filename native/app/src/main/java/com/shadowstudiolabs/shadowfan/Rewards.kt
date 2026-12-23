@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class Rewards(private val app: Application) {
     val busy = MutableStateFlow(false)
-    val error = MutableStateFlow<Skin?>(null)
+    val error = MutableStateFlow<ShopItem?>(null)
     private var ready: RewardedAd? = null
     private var loadedAt = 0L
     private var initialized = false
@@ -45,7 +45,7 @@ class Rewards(private val app: Application) {
         })
     }
 
-    fun watch(activity: ComponentActivity, skin: Skin, grant: (Skin) -> Unit) {
+    fun <T : ShopItem> watch(activity: ComponentActivity, item: T, grant: (T) -> Unit) {
         if (busy.value) return
         val ad = ready
         if (ad == null || SystemClock.elapsedRealtime() - loadedAt >= 3_600_000) {
@@ -53,9 +53,9 @@ class Rewards(private val app: Application) {
             error.value = null
             load { success ->
                 val screen = host.get()
-                if (!success) error.value = skin
-                else if (screen?.lifecycle?.currentState == Lifecycle.State.RESUMED && shopVisible) {
-                    watch(screen, skin, grant)
+                if (!success) error.value = item
+                else if (screen?.lifecycle?.currentState == Lifecycle.State.RESUMED && skinsTab == (item is Skin)) {
+                    watch(screen, item, grant)
                 }
             }
             return
@@ -63,19 +63,27 @@ class Rewards(private val app: Application) {
         ready = null
         busy.value = true
         error.value = null
+        var canGrant = true
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
+                canGrant = false
                 busy.value = false
                 preload()
             }
             override fun onAdFailedToShowFullScreenContent(reason: AdError) {
+                canGrant = false
                 busy.value = false
-                error.value = skin
+                error.value = item
                 preload()
             }
         }
-        ad.show(activity) { grant(skin) }
+        ad.show(activity) {
+            if (canGrant) {
+                canGrant = false
+                grant(item)
+            }
+        }
     }
 
-    var shopVisible = false
+    var skinsTab: Boolean? = null
 }

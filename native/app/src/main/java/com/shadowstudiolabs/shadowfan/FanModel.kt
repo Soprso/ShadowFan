@@ -8,27 +8,49 @@ import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 
-enum class Skin(val id: String, val title: String, val sound: Int) {
-    Classic("classic", "Classic", R.raw.fanlevel5),
-    Furnace("furnace", "Furnace Fan", R.raw.furnace),
-    Frost("frost", "Frost Fan", R.raw.frost)
+sealed interface ShopItem
+
+enum class Skin(val id: String, val title: String) : ShopItem {
+    Classic("classic", "Classic"),
+    Furnace("furnace", "Furnace Fan"),
+    Frost("frost", "Frost Fan"),
+    Cosmic("cosmic_vortex", "Cosmic Vortex"),
+    Titanium("titanium_storm", "Titanium Storm"),
+    Infinity("infinity_air", "Infinity Air")
+}
+
+enum class Breeze(val id: String, val title: String, val description: String, val free: Boolean = false) : ShopItem {
+    None("none", "None", "Just the fan and its own atmosphere.", true),
+    Gentle("gentle", "Gentle Breeze", "Soft ribbons of air and floating dust.", true),
+    Firefly("firefly", "Firefly Night", "Golden lights drifting in the dusk."),
+    Petal("petal", "Petal Drift", "Pink cherry blossoms on the wind."),
+    Snow("snow", "Snowfall", "Slowly turning crystals of ice."),
+    Ember("ember", "Ember Glow", "Warm sparks with amber trails."),
+    Aurora("aurora", "Aurora Flow", "Waves of violet, cyan and green.")
 }
 
 data class Settings(
     val dark: Boolean = false,
     val palette: Palette = palettes[1],
     val skin: Skin = Skin.Classic,
-    val unlocked: Set<String> = setOf("classic")
-)
+    val unlocked: Set<String> = setOf("classic"),
+    val breeze: Breeze = Breeze.None,
+    val breezeUnlocks: Set<String> = emptySet()
+) {
+    fun owns(effect: Breeze) = effect.free || effect.id in breezeUnlocks
+}
 
 private val dark = booleanPreferencesKey("dark")
 private val color = stringPreferencesKey("color")
 private val skin = stringPreferencesKey("skin")
 private val unlocked = stringSetPreferencesKey("unlocked")
+private val selectedBreeze = stringPreferencesKey("breeze")
+private val breezeUnlocks = stringSetPreferencesKey("breezeUnlocks")
 private val imported = booleanPreferencesKey("asyncStorageImported")
 
 // AsyncStorage 2.2.0 ReactDatabaseSupplier (useNextStorage defaults to false).
@@ -74,24 +96,75 @@ private class LegacyStorage(private val context: Context) : DataMigration<Prefer
 
 private val Context.store by preferencesDataStore("fan", produceMigrations = { listOf(LegacyStorage(it)) })
 
+// Each value is a completed-work milestone, not a time estimate.
+enum class StartupStep(val percent: Int) {
+    Starting(0), Preferences(25), Appearance(45), Content(65), Audio(85), Home(100)
+}
+
 class FanModel(app: Application) : AndroidViewModel(app) {
     private val store = app.store
+    private val retry = Channel<Unit>(Channel.CONFLATED)
+    private val completed = MutableStateFlow(StartupStep.Starting)
+    val startup = completed.asStateFlow()
     val failed = MutableStateFlow(false)
     val settings = store.data
-        .catch { failed.value = true }
         .map { it.toSettings() }
+        .retryWhen { _, _ ->
+            failed.value = true
+            retry.receive()
+            failed.value = false
+            true
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private fun Preferences.toSettings() = Settings(
-        this[dark] == true,
-        palettes.find { it.id == this[color] } ?: palettes[1],
-        Skin.entries.find { it.id == this[skin] } ?: Skin.Classic,
-        this[unlocked].orEmpty() + "classic"
-    )
+    fun retryStartup() { retry.trySend(Unit) }
 
-    val power = MutableStateFlow(false)
-    val speed = MutableStateFlow(2)
+    private fun mark(step: StartupStep) {
+        if (step > completed.value) completed.value = step
+    }
+
+    private fun Preferences.toSettings(): Settings {
+        val darkMode = this[dark] == true
+        mark(StartupStep.Preferences)
+        val palette = palettes.find { it.id == this[color] } ?: palettes[1]
+        val selected = Skin.entries.find { it.id == this[skin] } ?: Skin.Classic
+        mark(StartupStep.Appearance)
+        val owned = this[unlocked].orEmpty() + "classic"
+        val effects = this[breezeUnlocks].orEmpty()
+        val breeze = Breeze.entries.find { it.id == this[selectedBreeze] &&
+            (it.free || it.id in effects) } ?: Breeze.None
+        mark(StartupStep.Content)
+        // Resolve the local profile, but defer decoding and audio focus until Power.
+        if (completed.value < StartupStep.Audio) audioProfiles.getValue(selected.id)
+        mark(StartupStep.Audio)
+        return Settings(darkMode,palette,selected,owned,breeze,effects)
+    }
+
+    val playback = FanPlayback.state.asStateFlow()
     val ads = Rewards(app)
+
+    init {
+        viewModelScope.launch {
+            settings.filterNotNull().collect { prefs ->
+                FanPlayback.state.update { it.copy(skin = prefs.skin) }
+            }
+        }
+    }
+
+    fun homeLaidOut() = mark(StartupStep.Home)
+
+    fun togglePower() {
+        if (playback.value.on) FanPlayback.stop()
+        else FanPlayback.start(getApplication(), settings.value?.skin ?: Skin.Classic)
+    }
+
+    fun setSpeed(level: Int) = FanPlayback.state.update { it.transition(it.on, level) }
+
+    fun timer(minutes: Int?, startFan: Boolean) {
+        if (startFan && !playback.value.on && minutes != null)
+            FanPlayback.start(getApplication(), settings.value?.skin ?: Skin.Classic, minutes)
+        else FanPlayback.timer(minutes)
+    }
 
     private fun save(change: (MutablePreferences) -> Unit) {
         viewModelScope.launch {
@@ -105,8 +178,20 @@ class FanModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleTheme() = save { it[dark] = it[dark] != true }
     fun paint(p: Palette) = save { it[color] = p.id }
-    fun applySkin(s: Skin) = save {
-        if (s == Skin.Classic || s.id in it[unlocked].orEmpty()) it[skin] = s.id
+    fun applySkin(s: Skin) {
+        if (s == Skin.Classic || s.id in settings.value?.unlocked.orEmpty()) {
+            FanPlayback.selectSkin(s)
+            save { it[skin] = s.id }
+        }
     }
     fun unlock(s: Skin) = save { it[unlocked] = it[unlocked].orEmpty() + s.id }
+
+    fun applyBreeze(effect: Breeze) = save {
+        if (effect.free || effect.id in it[breezeUnlocks].orEmpty()) it[selectedBreeze] = effect.id
+    }
+
+    fun rewardBreeze(effect: Breeze) = save {
+        it[breezeUnlocks] = it[breezeUnlocks].orEmpty() + effect.id
+        it[selectedBreeze] = effect.id
+    }
 }
