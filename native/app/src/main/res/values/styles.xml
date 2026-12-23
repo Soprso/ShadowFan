@@ -1,0 +1,7 @@
+<resources>
+    <style name="Launch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0A0C22</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash</item>
+        <item name="postSplashScreenTheme">@android:style/Theme.Material.Light.NoActionBar</item>
+    </style>
+</resources>
