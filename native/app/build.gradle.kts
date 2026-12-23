@@ -19,10 +19,20 @@ android {
         applicationId = "com.shadowstudiolabs.shadowfan"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4 // Check highest Play track code before releasing.
-        versionName = "1.0.1"
+        versionCode = 8
+        versionName = "2.0.0"
     }
     buildFeatures { compose = true }
+    val uploadSigning = providers.environmentVariable("SHADOWFAN_SIGNING_DIR").orNull?.let { path ->
+        val directory = file(path)
+        val credentials = groovy.json.JsonSlurper().parse(directory.resolve("signing.json")) as Map<*, *>
+        signingConfigs.create("upload") {
+            storeFile = directory.resolve("upload.jks")
+            storePassword = credentials["storePassword"] as String
+            keyAlias = credentials["keyAlias"] as String
+            keyPassword = credentials["keyPassword"] as String
+        }
+    }
     buildTypes {
         val testAdsApp = "ca-app-pub-3940256099942544~3347511713"
         val testRewardUnit = "ca-app-pub-3940256099942544/5224354917"
@@ -35,6 +45,7 @@ android {
             resValue("string", "reward_unit", testRewardUnit)
         }
         release {
+            signingConfig = uploadSigning
             manifestPlaceholders["scheme"] = "shadowfan"
             manifestPlaceholders["adsApp"] = "ca-app-pub-3016810609761058~8783929410"
             resValue("string", "reward_unit", "ca-app-pub-3016810609761058/8024597694")

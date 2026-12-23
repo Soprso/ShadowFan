@@ -123,13 +123,13 @@ production. Retain and verify the matching mapping for each production upload.
 1. **Play DEX warning:** the previous production release was reported at 0%
    obfuscation against a 25% minimum, deadline February 2027. Confirm the actual
    production artifact's score in Play Console; the test APK cannot settle it.
-2. **Signing:** verify access to the registered upload key and compare its
-   certificate with Play Console's upload certificate. Play App Signing's app
-   signing key is distinct in purpose. Use secure external signing; never commit
-   passwords, keystores, local SDK paths or build outputs. If the upload key is
-   unavailable, resolve access with the account owner before release.
-3. **Versioning:** check every Play track before using the configured version
-   `1.0.1` (code `4`); a new upload requires an unused, increasing version code.
+2. **Signing:** set `SHADOWFAN_SIGNING_DIR` to the private directory containing
+   `upload.jks` and `signing.json` (fields `storePassword`, `keyAlias`, `keyPassword`)
+   when running `:app:bundleRelease`. Without it the release is unsigned. Compare
+   the bundle signer with Play's upload certificate, not the app signing certificate.
+   Keep credentials, local SDK paths and build outputs outside Git.
+3. **Versioning:** `2.0.0` (code `8`) follows production code `7`. Each future
+   upload requires an unused, increasing version code across Play tracks.
 4. **Media playback:** confirm the foreground-service declaration in Play Console
    and supply the user-started playback, background and notification-stop demo
    described in [PLAYBACK.md](native/PLAYBACK.md).
